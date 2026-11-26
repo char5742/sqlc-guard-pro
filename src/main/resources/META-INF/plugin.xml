@@ -1,0 +1,70 @@
+<idea-plugin>
+    <id>com.autotroph.sqlcguard</id>
+    <name>sqlc Guard Pro</name>
+    <vendor email="char5742@users.noreply.github.com" url="https://github.com/char5742/sqlc-guard-pro">Autotroph</vendor>
+
+    <description><![CDATA[
+        <h2>sqlc Guard Pro — Real-Time sqlc Query, Schema Migration &amp; Config Verifier</h2>
+        <p>
+            Catch <code>sqlc</code> query annotation errors, parameter numbering gaps, schema migration drift, unsafe mutations, and unbounded <code>:one</code> queries in real time directly inside GoLand, IntelliJ IDEA, WebStorm, DataGrip, PyCharm, and Rider — before running <code>sqlc generate</code> or deploying to production.
+        </p>
+        <h3>8 Deterministic Static Analysis Rules (Zero False Positives)</h3>
+        <ul>
+            <li><b>SQLC001 — Invalid or Duplicate Query Annotation:</b> Validates <code>-- name:</code> commands (<code>:one</code>, <code>:many</code>, <code>:exec</code>, <code>:execrows</code>, <code>:execresult</code>, <code>:copyfrom</code>, <code>:batchexec</code>, <code>:batchone</code>, <code>:batchmany</code>) and flags cross-file duplicate query names within the same <code>sqlc.yaml</code> package while respecting multi-package isolation.</li>
+            <li><b>SQLC002 — Parameter Gap, Mix, or Engine Mismatch:</b> Detects PostgreSQL positional gaps (<code>$1</code>, <code>$3</code> skipping <code>$2</code>), mixed <code>$1</code> and <code>?</code> placeholders, engine placeholder mismatches, and <code>sqlc.arg()</code> conflicts while ignoring string literals and comments.</li>
+            <li><b>SQLC003 — Command vs. Return Shape Mismatch:</b> Flags <code>:exec*</code> queries containing <code>RETURNING</code> or top-level <code>SELECT</code>, and <code>:one</code>/<code>:many</code> queries missing <code>SELECT</code>/<code>RETURNING</code>, while cleanly permitting <code>INSERT ... SELECT</code> on <code>:exec</code>.</li>
+            <li><b>SQLC004 — Fragile SELECT * Projection:</b> Flags <code>SELECT *</code> / <code>alias.*</code> in <code>:one</code>/<code>:many</code> queries that break positional generated structs on schema evolution while cleanly ignoring <code>COUNT(*)</code> and <code>EXISTS(SELECT * ...)</code>.</li>
+            <li><b>SQLC005 — Undefined Table or Column (DDL Migration Replay):</b> Replays ordered <code>schema/*.sql</code> migrations (<code>CREATE TABLE</code>, <code>ALTER TABLE ADD/DROP/RENAME COLUMN</code>, <code>RENAME TO</code>, <code>DROP TABLE</code>) and checks table aliases, CTEs, and column references against the resulting schema state.</li>
+            <li><b>SQLC006 — sqlc.yaml / sqlc.json Misconfiguration:</b> Detects missing or invalid <code>engine</code>, nonexistent <code>schema</code> or <code>queries</code> paths, and orphan query files not covered by any <code>sqlc.yaml</code> entry.</li>
+            <li><b>SQLC007 — Unsafe UPDATE or DELETE Without WHERE:</b> Catches table-wide mutations missing a top-level <code>WHERE</code> clause (even when a commented-out <code>-- WHERE</code> is present) while cleanly ignoring <code>INSERT ... ON CONFLICT DO UPDATE</code> upserts.</li>
+            <li><b>SQLC008 — Unbounded :one SELECT Query:</b> Flags <code>:one</code>/<code>:batchone</code> <code>SELECT</code> queries lacking <code>LIMIT 1</code>, an ungrouped aggregate (<code>COUNT</code>/<code>SUM</code>), or a primary-key/unique-constraint equality filter in <code>WHERE</code>.</li>
+        </ul>
+        <h3>Universal JetBrains IDE Support</h3>
+        <p>
+            Built purely on standard IntelliJ Platform APIs with its own comment- and string-aware SQL/YAML/JSON engine — works out of the box across <b>GoLand</b>, <b>IntelliJ IDEA</b>, <b>WebStorm</b>, <b>PyCharm</b>, <b>DataGrip</b>, and <b>Rider</b> (2024.2+).
+        </p>
+        <h3>Links &amp; Support</h3>
+        <ul>
+            <li>Source Code: <a href="https://github.com/char5742/sqlc-guard-pro">https://github.com/char5742/sqlc-guard-pro</a></li>
+            <li>Issue Tracker: <a href="https://github.com/char5742/sqlc-guard-pro/issues">https://github.com/char5742/sqlc-guard-pro/issues</a></li>
+        </ul>
+    ]]></description>
+
+    <change-notes><![CDATA[
+        <h3>1.0.0</h3>
+        <ul>
+            <li>Initial release of sqlc Guard Pro with all 8 deterministic rules (SQLC001–SQLC008).</li>
+            <li>Real-time editor annotations for <code>.sql</code>, <code>sqlc.yaml</code>, <code>sqlc.yml</code>, and <code>sqlc.json</code> files.</li>
+            <li>Project-wide <b>sqlc Guard</b> tool window and <b>Tools &gt; Scan sqlc Queries &amp; Schema</b> action with double-click navigation.</li>
+        </ul>
+    ]]></change-notes>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <externalAnnotator
+                language=""
+                implementationClass="com.autotroph.sqlcguard.ide.SqlcExternalAnnotator"/>
+
+        <toolWindow
+                id="sqlc Guard"
+                secondary="true"
+                anchor="bottom"
+                icon="AllIcons.General.InspectionsEye"
+                factoryClass="com.autotroph.sqlcguard.ide.SqlcGuardToolWindowFactory"/>
+
+        <notificationGroup
+                id="sqlc Guard"
+                displayType="BALLOON"/>
+    </extensions>
+
+    <actions>
+        <action
+                id="com.autotroph.sqlcguard.ScanProjectAction"
+                class="com.autotroph.sqlcguard.ide.ScanProjectAction"
+                text="Scan sqlc Queries &amp; Schema"
+                description="Run cross-file sqlc query annotation, parameter, DDL migration replay, and sqlc.yaml diagnostics">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>
